@@ -1,0 +1,23 @@
+# Core ML/AI Libraries
+torch>=2.0.0
+transformers>=4.30.0
+tokenizers>=0.13.0
+accelerate>=0.20.0
+sentencepiece>=0.1.99
+
+# Tokenizer Adapter
+tokenizer-adapter>=0.1.0
+
+# Utilities
+tqdm>=4.65.0
+numpy>=1.24.0
+datasets>=2.12.0
+
+# Hugging Face CLI
+huggingface-hub>=0.16.0
+
+# Testing and Metrics
+scikit-learn>=1.2.0
+psutil>=5.9.0
+scipy>=1.10.0
+matplotlib>=3.7.0
