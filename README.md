@@ -10,27 +10,6 @@ A domain-adapted RoBERTa model that recognizes medical terminology as single tok
 
 ---
 
-## 📋 Table of Contents
-
-- [Overview](#overview)
-- [Key Results](#key-results)
-- [Quick Start](#quick-start)
-- [Project Structure](#project-structure)
-- [Getting the Model](#getting-the-model)
-- [Dataset](#dataset)
-- [How It Works](#how-it-works)
-- [Performance](#performance)
-- [Testing](#testing)
-- [Interactive Testing](#interactive-testing)
-- [API Reference](#api-reference)
-- [Web Demo](#web-demo)
-- [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgments](#acknowledgments)
-- [Citation](#citation)
-- [Contact](#contact)
----
-
 ## 📊 Overview
 
 **MedVocabAdapter** is a specialized vocabulary adapter that extends the RoBERTa tokenizer with medical-specific tokens. This domain adaptation enables the model to recognize complex medical terminology as single tokens, significantly reducing sequence length and computational overhead when processing medical text.
