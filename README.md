@@ -32,6 +32,152 @@ A domain-adapted RoBERTa model that recognizes medical terminology as single tok
 
 ---
 
+## 🏗️ System Architecture
+
+### High-Level Architecture┌─────────────────────────────────────────────────────────────────┐
+│ INPUT LAYER │
+│ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │
+│ │ Medical │ │ Clinical │ │ Research │ │
+│ │ Documents │ │ Notes │ │ Papers │ │
+│ └─────────────┘ └─────────────┘ └─────────────┘ │
+└──────────────────────────┬──────────────────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────────────────────┐
+│ TOKENIZATION LAYER │
+│ ┌───────────────────────────────────────────────────────────┐ │
+│ │ MedVocabAdapter Tokenizer │ │
+│ │ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │ │
+│ │ │ Base │ │ Medical │ │ Combined │ │ │
+│ │ │ RoBERTa │ + │ Tokens │ = │ Vocabulary │ │ │
+│ │ │ Vocabulary │ │ (1,000+) │ │ (51,265) │ │ │
+│ │ └─────────────┘ └─────────────┘ └─────────────┘ │ │
+│ └───────────────────────────────────────────────────────────┘ │
+│ │ │
+│ ▼ │
+│ ┌───────────────────────────────────────────────────────────┐ │
+│ │ Smart Embedding Initialization │ │
+│ │ E_new = Average(E_sub1, E_sub2, E_sub3, ...) │ │
+│ └───────────────────────────────────────────────────────────┘ │
+└──────────────────────────┬──────────────────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────────────────────┐
+│ MODEL LAYER │
+│ ┌───────────────────────────────────────────────────────────┐ │
+│ │ RoBERTa Base Model │ │
+│ │ ┌─────────────────────────────────────────────────────┐ │ │
+│ │ │ ┌─────────┐ ┌─────────┐ ┌─────────┐ │ │ │
+│ │ │ │Encoder │ │Encoder │ │Encoder │ ... 12 │ │ │
+│ │ │ │Layer 1 │→ │Layer 2 │→ │Layer 3 │ Layers │ │ │
+│ │ │ └─────────┘ └─────────┘ └─────────┘ │ │ │
+│ │ └─────────────────────────────────────────────────────┘ │ │
+│ └───────────────────────────────────────────────────────────┘ │
+└──────────────────────────┬──────────────────────────────────────┘
+│
+▼
+┌─────────────────────────────────────────────────────────────────┐
+│ OUTPUT LAYER │
+│ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │
+│ │ Tokenized │ │ Masked │ │ Reduced │ │
+│ │ Text │ │ Language │ │ Sequence │ │
+│ │ (1 token │ │ Modeling │ │ Length │ │
+│ │ per term) │ │ Predictions│ │ (12% less) │ │
+│ └─────────────┘ └─────────────┘ └─────────────┘ │
+└─────────────────────────────────────────────────────────────────┘
+
+text
+
+### Data Flow Diagram
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│ Input │ │ Process │ │ Output │
+│ Medical │────▶│ Tokenize │────▶│ Tokens │
+│ Text │ │ │ │ │
+└──────────────┘ └──────────────┘ └──────────────┘
+│
+▼
+┌──────────────┐
+│ Embedding │
+│ Lookup │
+└──────────────┘
+│
+▼
+┌──────────────┐
+│ RoBERTa │
+│ Encoder │
+└──────────────┘
+│
+▼
+┌──────────────┐
+│ Predictions │
+└──────────────┘
+
+text
+
+### Component Details
+
+#### 1. Input Layer
+- Accepts medical text documents, clinical notes, or research papers
+- Supports batch processing for multiple documents
+- Handles various text formats (plain text, JSON, CSV)
+
+#### 2. Tokenization Layer
+- **Base Vocabulary:** 50,265 tokens from RoBERTa
+- **Medical Vocabulary:** 1,000+ medical-specific tokens
+- **Combined Vocabulary:** 51,265 total tokens
+- **Smart Initialization:** New tokens initialized from subword embeddings
+
+#### 3. Model Layer
+- Base model: RoBERTa (12 encoder layers)
+- Hidden size: 768
+- Attention heads: 12
+- Total parameters: 125M
+
+#### 4. Output Layer
+- Tokenized text with medical terms as single tokens
+- Masked language modeling predictions
+- 12% reduction in sequence length
+
+### Training Architecture
+┌─────────────────────────────────────────────────────────────────┐
+│ TRAINING PIPELINE │
+│ │
+│ ┌──────────────┐ ┌──────────────┐ │
+│ │ Medical │ │ Data │ │
+│ │ Domain │────▶│ Preprocess │ │
+│ │ Corpus │ │ │ │
+│ │ (2.15 GB) │ └──────────────┘ │
+│ └──────────────┘ │ │
+│ ▼ │
+│ ┌──────────────┐ │
+│ │ BPE Trainer │ │
+│ │ (Vocab: │ │
+│ │ 60,000) │ │
+│ └──────────────┘ │
+│ │ │
+│ ▼ │
+│ ┌──────────────┐ │
+│ │ Tokenizer │ │
+│ │ Training │ │
+│ └──────────────┘ │
+│ │ │
+│ ▼ │
+│ ┌──────────────┐ │
+│ │ Embedding │ │
+│ │ Adaptation │ │
+│ └──────────────┘ │
+│ │ │
+│ ▼ │
+│ ┌──────────────┐ │
+│ │ Model Save │ │
+│ │ (478 MB) │ │
+│ └──────────────┘ │
+└─────────────────────────────────────────────────────────────────┘
+
+text
+
+---
+
 ## 📊 Key Results
 
 ### Token Reduction for Medical Terms
@@ -76,4 +222,4 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements.tx
